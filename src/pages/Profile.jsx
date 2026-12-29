@@ -24,7 +24,8 @@ const Profile = () => {
 
   return (
     <DisplayCampaigns
-      title="My Campaigns"
+      title="My campaigns"
+      emptyText="You have not started a campaign yet"
       isLoading={isLoading}
       campaigns={campaigns}
     />

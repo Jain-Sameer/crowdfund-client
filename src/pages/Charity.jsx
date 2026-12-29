@@ -26,6 +26,7 @@ const Charity = () => {
   return (
     <DisplayCampaigns
       title="Charities"
+      emptyText="No charity campaigns yet"
       isLoading={isLoading}
       campaigns={campaigns}
     />

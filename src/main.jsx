@@ -4,7 +4,6 @@ import "./index.css";
 import { BrowserRouter as Router, useNavigate } from "react-router-dom";
 import { StateContextProvider } from "./context/index.jsx";
 import { Toaster } from "@/components/ui/toaster"
-import './fonts/Futura/Futura-Bold.ttf';
 import {ClerkProvider} from "@clerk/clerk-react"
 
 // const chainID = 11155111;

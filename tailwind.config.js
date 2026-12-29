@@ -13,10 +13,14 @@ export default {
   theme: {
   	extend: {
   		fontFamily: {
-  			epilogue: ["Epilogue", "sans-serif"]
+  			sans: ['"Instrument Sans"', ...defaultTheme.fontFamily.sans],
+  			display: ['"Bricolage Grotesque"', '"Instrument Sans"', ...defaultTheme.fontFamily.sans]
   		},
   		boxShadow: {
-  			secondary: '10px 10px 20px rgba(2, 2, 2, 0.25)'
+  			sheet: '0 8px 24px rgba(31, 27, 22, 0.06)'
+  		},
+  		transitionTimingFunction: {
+  			DEFAULT: 'cubic-bezier(0.22, 1, 0.36, 1)'
   		},
   		borderRadius: {
   			lg: 'var(--radius)',
@@ -68,6 +72,7 @@ export default {
   			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',
   			ring: 'hsl(var(--ring))',
+  			subtle: 'hsl(var(--subtle))',
   			chart: {
   				'1': 'hsl(var(--chart-1))',
   				'2': 'hsl(var(--chart-2))',

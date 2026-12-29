@@ -1,5 +1,6 @@
 import { ethers} from "ethers";
 const contractAddress = "0x70E08d0940BE1af49D7514ECF9e32526C5699128";
+export const CONTRACT_URL = `https://sepolia.etherscan.io/address/${contractAddress}`;
 const contractABI =
   // Add your contract's ABI here
   [
@@ -234,30 +235,24 @@ const contractABI =
   ];
 
   export const getDataForStart = async () => {
-    console.log("works");
     const provider = new ethers.providers.JsonRpcProvider(
       "https://eth-sepolia.g.alchemy.com/v2/1oWEpXR6VSY0OgghPAtSEVgwNavPSu6H"
     );
     const contract = new ethers.Contract(contractAddress, contractABI, provider);
   
     const data = await contract.getCampaigns();
-    const length = data.length;
-    let donations = [];
-    for (let i = 0; i < length; i++) {
-      const resp = await contract.getDonators(i);
-      donations.push(resp);
-    }
     const formattedCampaigns = data.map((campaign, i) => ({
       owner: campaign[0],
       title: campaign[1],
       description: campaign[2],
       category: campaign[3],
-      target: ethers.utils.formatEther(campaign[4]), // Convert from wei to ETH
-      deadline: new Date(Number(campaign[5]) * 1000),
-      amountRaised: ethers.utils.formatEther(campaign[6]),
+      target: ethers.utils.formatEther(campaign[4]),
+      deadline: Number(campaign[5]),
+      amountCollected: ethers.utils.formatEther(campaign[6]),
       image: campaign[7],
       pId: i,
-      donations: donations[i],
+      donators: [...campaign[8]],
+      donations: campaign[9].map((d) => ethers.utils.formatEther(d)),
     }));
   
     return formattedCampaigns;

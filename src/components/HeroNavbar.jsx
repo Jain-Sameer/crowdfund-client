@@ -1,118 +1,69 @@
 import { useState } from "react";
-import { CalendarIcon, Menu, X } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card";
-import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { Button } from "./ui/button";
+import { Menu, X } from "lucide-react";
+import { Link } from "react-router-dom";
 
-export default function Navbar() {
+import { Button } from "./ui/button";
+import Logo from "./Logo";
+
+const linkClass =
+  "focus-ring flex h-11 items-center rounded-md text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground sm:h-9";
+
+export default function HeroNavbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const navigate = useNavigate();
+
+  const links = (
+    <>
+      <a href="#about" className={linkClass} onClick={() => setIsOpen(false)}>
+        About
+      </a>
+      <Link to="/home" className={linkClass}>
+        Donate
+      </Link>
+    </>
+  );
 
   return (
-    <nav className="bg-[#1A1A23] shadow border-b border-[#2A2A35] ">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          <div className="flex">
-            <div className="flex-shrink-0 flex items-center">
-              {/* Replace with your actual logo */}
-              {/* <svg className="h-8 w-8 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 16V12M12 8h.01" />
-              </svg> */}
-              <img
-                src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ6IW2Rhw0_0gI3okYpmLf8XFayCUwRTyZ1YA&s"
-                className="w-10"
-              ></img>
-              <span className="ml-2 text-xl font-bold text-white">
-                SMARTPLEDGE
-              </span>
-            </div>
-            <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
-              <a
-                href="#"
-                className="text-gray-300 hover:text-white inline-flex items-center px-1 pt-1 text-sm font-medium"
-              >
-                About
-              </a>
-              <Link
-                to="/home"
-                className="text-gray-300 hover:text-white inline-flex items-center px-1 pt-1 text-sm font-medium"
-              >
-                <HoverCard>
-                  <HoverCardTrigger>Donate</HoverCardTrigger>
-                  <HoverCardContent>
-                    Discover Fundraisers to Support 🤝
-                  </HoverCardContent>
-                </HoverCard>
-              </Link>
-            </div>
-          </div>
-          <div className="hidden sm:ml-6 sm:flex sm:items-center">
-            <button
-              className="text-primary bg-background hover:bg-accent hover:text-accent-foreground inline-flex items-center justify-center rounded-xl text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-10 px-4 py-2 mr-2"
-              onClick={() => navigate("/sign-in")}
-            >
-              Login
-            </button>
-            <button
-              className="px-4 py-2 text-white
-             bg-green-600 rounded-full hover:bg-green-700 transition-colors"
-              onClick={() => navigate("/home")}
-            >
-              Start a SMARTPLEDGE
-            </button>
-          </div>
-          <div className="-mr-2 flex items-center sm:hidden">
-            <button variant="ghost" onClick={() => setIsOpen(!isOpen)}>
-              <span className="sr-only">Open main menu</span>
-              {isOpen ? (
-                <X className="block h-6 w-6" aria-hidden="true" />
-              ) : (
-                <Menu className="block h-6 w-6" aria-hidden="true" />
-              )}
-            </button>
-          </div>
+    <header className="relative z-30 bg-background">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-10 px-4 sm:px-6 lg:px-8">
+        <Link to="/" className="focus-ring rounded-md">
+          <Logo />
+        </Link>
+        <nav aria-label="Main" className="hidden items-center gap-6 sm:flex">
+          {links}
+        </nav>
+        <div className="ml-auto hidden items-center gap-6 sm:flex">
+          <Link to="/sign-in" className={linkClass}>
+            Log in
+          </Link>
+          <Button asChild variant="secondary">
+            <Link to="/create-campaign">Start a campaign</Link>
+          </Button>
         </div>
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-label={isOpen ? "Close menu" : "Open menu"}
+          onClick={() => setIsOpen((open) => !open)}
+          className="focus-ring ml-auto flex h-11 w-11 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-accent sm:hidden"
+        >
+          {isOpen ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
+        </button>
       </div>
 
-      {/* Mobile menu, show/hide based on menu state */}
-      <div className={`sm:hidden ${isOpen ? "block" : "hidden"}`}>
-        <div className="pt-2 pb-3 space-y-1">
-          <a
-            href="#"
-            className="text-gray-300 block pl-3 pr-4 py-2 text-base font-medium"
-          >
-            About
-          </a>
-          <a
-            href="#"
-            className="text-gray-300 hover:text-primary block pl-3 pr-4 py-2 text-base font-medium"
-          >
-            Donate
-          </a>
-        </div>
-        <div className="pt-4 pb-3 border-t border-muted">
-          <div className="flex items-center px-4">
-            <button className="text-gray-300 bg-background hover:bg-[#1c1c26]  hover:text-white inline-flex items-center  text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-10 px-4 py-2 mr-2 w-full justify-start">
-              Login
-            </button>
-          </div>
-          <div className="mt-3 px-4">
-            <button
-              className="w-full px-4 py-2 text-white
-             bg-green-600 rounded-full hover:bg-green-700 transition-colors"
-              onClick={() => navigate("/home")}
-            >
-              Start a SMARTPLEDGE
-            </button>
-          </div>
-        </div>
-      </div>
-    </nav>
+      {isOpen && (
+        <nav
+          aria-label="Main"
+          className="absolute inset-x-0 top-full flex flex-col border-y bg-background px-4 py-3 shadow-sheet duration-200 motion-safe:animate-in motion-safe:fade-in sm:hidden"
+        >
+          {links}
+          <Link to="/sign-in" className={linkClass}>
+            Log in
+          </Link>
+          <Button asChild variant="secondary" size="lg" className="mt-3">
+            <Link to="/create-campaign">Start a campaign</Link>
+          </Button>
+        </nav>
+      )}
+    </header>
   );
 }

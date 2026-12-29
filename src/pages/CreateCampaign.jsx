@@ -6,7 +6,6 @@ import { useStateContext } from "../context";
 import { CustomButton, FormField, Loader } from "../components";
 import { checkIfImage } from "../utils";
 import { useToast } from "@/hooks/use-toast";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const CreateCampaign = () => {
   const navigate = useNavigate();
@@ -37,58 +36,47 @@ const CreateCampaign = () => {
       if (exists) {
         setIsLoading(true);
         try {
-          const response = await createCampaign({
+          await createCampaign({
             ...form,
             target: ethers.utils.parseUnits(form.target, 18),
           });
-          if (response.status == 1) {
-            <Alert>
-              <AlertTitle>Payment </AlertTitle>
-              <AlertDescription>
-                You can add components and dependencies to your app using the
-                cli.
-              </AlertDescription>
-            </Alert>;
-          }
         } catch (error) {
           console.log(error);
         } finally {
           setIsLoading(false);
         }
-        // setIsLoading(false);
         navigate("/home");
       } else {
-        alert("Provide valid image URL");
+        toast({
+          title: "That image did not load",
+          description: "Use a direct link to an image file",
+        });
         setForm({ ...form, image: "" });
       }
     });
   };
 
   return (
-    <div className="bg-[#1c1c24] flex justify-center items-center flex-col rounded-[10px] sm:p-10 p-4">
+    <div className="mx-auto max-w-3xl">
       {isLoading && <Loader />}
-      <div className="flex justify-center items-center p-[16px] sm:min-w-[380px] bg-[#3a3a43] rounded-[10px]">
-        <h1 className="font-epilogue font-bold sm:text-[25px] text-[18px] leading-[38px] text-white">
-          Start a Campaign
-        </h1>
-      </div>
+      <h1 className="text-2xl font-medium">Start a campaign</h1>
 
       <form
         onSubmit={handleSubmit}
-        className="w-full mt-[65px] flex flex-col gap-[30px]"
+        className="mt-6 flex flex-col gap-6 rounded-2xl border bg-card p-5 sm:p-8"
       >
-        <div className="flex flex-wrap gap-[40px]">
+        <div className="grid gap-6 sm:grid-cols-2">
           <FormField
-            labelName="Your Name *"
-            placeholder="John Doe"
+            labelName="Your wallet"
+            placeholder="Connect your wallet"
             inputType="text"
-            value={address}
+            value={address ?? ""}
             handleChange={(e) => handleFormFieldChange("name", e)}
-            disabled
+            locked
           />
           <FormField
-            labelName="Campaign Title *"
-            placeholder="Write a title"
+            labelName="Campaign title"
+            placeholder="Clean water for our village"
             inputType="text"
             value={form.title}
             handleChange={(e) => handleFormFieldChange("title", e)}
@@ -96,65 +84,46 @@ const CreateCampaign = () => {
         </div>
 
         <FormField
-          labelName="Story *"
-          placeholder="Write your story"
+          labelName="Story"
+          placeholder="What the money is for and who it helps"
           isTextArea
           value={form.description}
           handleChange={(e) => handleFormFieldChange("description", e)}
         />
 
-        <div className="flex flex-wrap gap-[40px]">
+        <div className="grid gap-6 sm:grid-cols-2">
           <FormField
-            labelName="Goal *"
-            placeholder="ETH 0.50"
+            labelName="Goal in ETH"
+            placeholder="0.5"
             inputType="text"
             value={form.target}
             handleChange={(e) => handleFormFieldChange("target", e)}
           />
           <FormField
-            labelName="End Date *"
-            placeholder="End Date"
+            labelName="End date"
             inputType="date"
             value={form.deadline}
             handleChange={(e) => handleFormFieldChange("deadline", e)}
           />
-        </div>
-
-        <div className="flex flex-wrap gap-[40px]">
           <FormField
-            labelName="Category *"
-            placeholder="Select the category of your campaign"
-            isSelect={true}
+            labelName="Category"
+            placeholder="Choose one"
+            isSelect
             options={["Charity", "Project"]}
             value={form.category}
             handleChange={(e) => handleFormFieldChange("category", e)}
           />
-
           <FormField
-            labelName="Campaign image *"
-            placeholder="Place image URL of your campaign"
+            labelName="Image link"
+            placeholder="https://"
             inputType="url"
             value={form.image}
             handleChange={(e) => handleFormFieldChange("image", e)}
-          ></FormField>
+          />
         </div>
-        {/* <div className="w-full flex justify-start items-center p-4 bg-[#8c6dfd] h-[120px] rounded-[10px]">
-          <img
-            src={money}
-            alt="money"
-            className="w-[40px] h-[40px] object-contain"
-          />
-          <h4 className="font-epilogue font-bold text-[25px] text-white ml-[20px]">
-            You will get 100% of the raised amount
-          </h4>
-        </div> */}
 
-        <div className="flex justify-center items-center mt-[40px]">
-          <CustomButton
-            btnType="submit"
-            title="Submit new campaign"
-            styles="bg-[#1dc071]"
-          />
+        <div className="flex justify-end border-t pt-6">
+          <CustomButton btnType="submit" title="Submit campaign" styles="h-11 px-5 text-base" />
         </div>
       </form>
     </div>

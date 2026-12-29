@@ -26,6 +26,7 @@ const Projects = () => {
   return (
     <DisplayCampaigns
       title="Projects"
+      emptyText="No project campaigns yet"
       isLoading={isLoading}
       campaigns={campaigns}
     />
