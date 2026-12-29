@@ -1,95 +1,46 @@
-import React, { useState,useEffect } from "react";
-import { Link, useNavigate ,useLocation} from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
+import { UserButton } from "@clerk/clerk-react";
 
-import { logo, sun } from "../assets";
+import { cn } from "@/lib/utils";
 import { navlinks } from "../constants";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { UserButton, useUser } from "@clerk/clerk-react";
+import Logo from "./Logo";
 
-
-const Icon = ({ styles, name, imgUrl, isActive, disabled, handleClick }) => (
-  <div
-    className={`w-[48px] h-[48px] rounded-[10px] ${
-      isActive && isActive === name && "bg-[#2c2f32]"
-    } flex justify-center items-center ${
-      !disabled && "cursor-pointer"
-    } ${styles}`}
-    onClick={handleClick}
-  >
-    {!isActive ? (
-      <img src={imgUrl} alt="fund_logo" className="w-1/2 h-1/2" />
-    ) : (
-      <img
-        src={imgUrl}
-        alt="fund_logo"
-        className={`w-1/2 h-1/2 ${isActive !== name && "grayscale"}`}
-      />
-    )}
-  </div>
+export const NavItems = ({ onNavigate }) => (
+  <ul className="flex flex-col gap-1">
+    {navlinks.map(({ name, icon: Icon, link }) => (
+      <li key={name}>
+        <NavLink
+          to={link}
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            cn(
+              "focus-ring flex h-11 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-150 lg:h-9",
+              isActive
+                ? "bg-accent font-medium text-foreground"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground"
+            )
+          }
+        >
+          <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
+          {name}
+        </NavLink>
+      </li>
+    ))}
+  </ul>
 );
 
-const Sidebar = () => {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const {user} = useUser()
-  
-  const [isActive, setIsActive] = useState("home");
-
-  useEffect(() => {
-    const currentPath = location.pathname.split('/')[1]; // get the main path after '/'
-    const activeLink = navlinks.find(link => link.link.includes(currentPath));
-    if (activeLink) setIsActive(activeLink.name);
-  }, [location]);
-  
-
-
-  return (
-    <div className="flex justify-between items-center flex-col sticky top-5 h-[93vh]">
-      <Link to="/">
-        <Icon styles="w-[52px] h-[52px] 
-        bg-[#2c2f32] mix-blend-screen object-contain" 
-        imgUrl="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ6IW2Rhw0_0gI3okYpmLf8XFayCUwRTyZ1YA&s" />
-      </Link>
-
-      <div className="flex-1 flex flex-col justify-between items-center bg-[#1c1c24] rounded-[20px] w-[76px] py-4 mt-12">
-        <div className="flex flex-col justify-center items-center gap-3">
-          {navlinks.map((link) => (
-            <Icon
-              key={link.name}
-              {...link}
-              isActive={isActive}
-              handleClick={() => {
-                if (!link.disabled) {
-                  setIsActive(link.name);
-                  navigate(link.link);
-                }
-              }}
-            />
-          ))}
-        </div>
-
-        {/* <Icon styles="bg-[#1c1c24] shadow" imgUrl={sun} /> */}
-        {/* <Avatar>
-    <AvatarImage src={user?.imageUrl} />
-  <AvatarFallback>CN</AvatarFallback>
-</Avatar> */}
-<UserButton
-userProfileMode="modal"
-signInUrl="/sign-in"
-appearance={{
-  elements: {
-    userButtonAvatarBox: "w-14 h-14", // Increase the size here (from 10 to 14)
-    userButtonPopoverCard: "bg-[#1A1A23] text-black border-[#2A2A35]", // Dropdown styles
-    userButtonPopoverCardItem: "hover:bg-[#2A2A35]", // Dropdown item hover effect
-  },
-}}
->
-
-</UserButton>
-
-      </div>
+const Sidebar = () => (
+  <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r bg-card p-4 lg:flex">
+    <Link to="/" className="focus-ring mb-8 mt-1 self-start rounded-md px-2">
+      <Logo />
+    </Link>
+    <nav aria-label="Main" className="flex-1">
+      <NavItems />
+    </nav>
+    <div className="px-2">
+      <UserButton userProfileMode="modal" signInUrl="/sign-in" />
     </div>
-  );
-};
+  </aside>
+);
 
 export default Sidebar;

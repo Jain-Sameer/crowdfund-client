@@ -1,4 +1,5 @@
-import React from "react";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const FormField = ({
   labelName,
@@ -9,29 +10,26 @@ const FormField = ({
   options,
   value,
   handleChange,
-}) => {
-  return (
-    <label className="flex-1 w-full flex flex-col">
-      {labelName && (
-        <span className="font-epilogue font-medium text-[14px] leading-[22px] text-[#808191] mb-[10px]">
-          {labelName}
-        </span>
-      )}
-      {isTextArea ? (
-        <textarea
-          required
-          value={value}
-          onChange={handleChange}
-          rows={10}
-          placeholder={placeholder}
-          className="py-[15px] sm:px-[25px] px-[15px] outline-none border-[1px] border-[#3a3a43] bg-transparent font-epilogue text-white text-[14px] placeholder:text-[#4b5264] rounded-[10px] sm:min-w-[300px]"
-        />
-      ) : isSelect ? (
+  locked,
+}) => (
+  <label className="flex min-w-0 flex-col gap-2">
+    {labelName && <span className="text-sm font-medium">{labelName}</span>}
+    {isTextArea ? (
+      <textarea
+        required
+        value={value}
+        onChange={handleChange}
+        rows={6}
+        placeholder={placeholder}
+        className="field py-2"
+      />
+    ) : isSelect ? (
+      <span className="relative">
         <select
           required
           value={value}
           onChange={handleChange}
-          className="py-[15px] sm:px-[25px] px-[15px] outline-none border-[1px] border-[#3a3a43] bg-transparent font-epilogue text-white text-[14px] placeholder:text-[#4b5264] rounded-[10px] sm:min-w-[300px]"
+          className="field h-11 appearance-none pr-10"
         >
           <option value="" disabled>
             {placeholder}
@@ -42,19 +40,28 @@ const FormField = ({
             </option>
           ))}
         </select>
-      ) : (
-        <input
-          required
-          value={value}
-          onChange={handleChange}
-          type={inputType}
-          step="0.1"
-          placeholder={placeholder}
-          className="py-[15px] sm:px-[25px] px-[15px] outline-none border-[1px] border-[#3a3a43] bg-transparent font-epilogue text-white text-[14px] placeholder:text-[#4b5264] rounded-[10px] sm:min-w-[300px]"
+        <ChevronDown
+          size={16}
+          strokeWidth={1.5}
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3 top-3.5 text-muted-foreground"
         />
-      )}
-    </label>
-  );
-};
+      </span>
+    ) : (
+      // A locked field stays `required` instead of `readOnly`, because read-only
+      // inputs skip validation and the form must not submit without a wallet.
+      <input
+        required
+        value={value}
+        onChange={handleChange}
+        type={inputType}
+        step="0.1"
+        placeholder={placeholder}
+        aria-readonly={locked || undefined}
+        className={cn("field h-11", locked && "bg-muted text-muted-foreground")}
+      />
+    )}
+  </label>
+);
 
 export default FormField;

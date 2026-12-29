@@ -244,10 +244,10 @@ export const StateContextProvider = ({ children }) => {
     ]
 
   const getMessage = () => {
-    return "Visit metamask.io"
+    return "Get it at metamask.io, then connect again"
   }
   const getFailMessage = () => {
-    return "Error in making the transaction, do you have enough balance in your wallet ?"
+    return "Check your wallet balance and try again"
   }
   // Set up provider, signer, and contract
  
@@ -274,7 +274,7 @@ export const StateContextProvider = ({ children }) => {
       }
     } else {
       await toast({
-        title: "Please install MetaMask",
+        title: "MetaMask is needed to connect",
         description: getMessage(),
       });
       console.error("MetaMask not found");
@@ -315,6 +315,8 @@ export const StateContextProvider = ({ children }) => {
         image: campaign.image,
         pId: i + (dummyCampaigns.length || 0),
         category: campaign.category,
+        donators: [...campaign.donators],
+        donations: campaign.donations.map((d) => ethers.utils.formatEther(d)),
       }));
       return [...dummyCampaigns, ...parsedCampaigns];
     } catch (error) {
@@ -341,7 +343,7 @@ export const StateContextProvider = ({ children }) => {
     } catch (error) {
       console.log("are we her")
       toast({
-        title : "Insufficient Funds!",
+        title : "Donation not sent",
         description : getFailMessage()
       })
       console.error("Donation failed", error);

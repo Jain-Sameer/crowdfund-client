@@ -11,7 +11,6 @@ const Home = () => {
   const {user,isSignedIn,isLoaded} = useUser()
   const { address, contract, getCampaigns , connect} = useStateContext();
 
-  console.log("usrr",user)
   const fetchCampaigns = async () => {
     setIsLoading(true);
     const data = await getCampaigns();
@@ -48,7 +47,6 @@ const Home = () => {
   }, [address, contract]);
 
 
-  console.log("signed",isSignedIn)
   // if(!isSignedIn){
   //   return <Navigate to='/sign-up'/>
   // }
@@ -64,7 +62,8 @@ const Home = () => {
 
   return (
     <DisplayCampaigns
-      title="All Campaigns"
+      title="All campaigns"
+      emptyText="No campaigns yet"
       isLoading={isLoading}
       campaigns={campaigns}
       user={user}

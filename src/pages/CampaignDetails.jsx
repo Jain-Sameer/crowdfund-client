@@ -1,297 +1,256 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { useStateContext } from "../context";
 import { CountBox, CustomButton, Loader } from "../components";
-import { daysLeft } from "../utils";
-import { thirdweb } from "../assets";
+import { Button } from "../components/ui/button";
+import CampaignImage from "../components/CampaignImage";
+import PledgeBar from "../components/PledgeBar";
+import {
+  daysLeft,
+  donorColors,
+  formatDate,
+  formatEth,
+  formatPercent,
+  shortAddress,
+  targetInEth,
+} from "../utils";
 import { useToast } from "@/hooks/use-toast";
-const CampaignDetails = () => {
-  const { state } = useLocation();
-  const { donate, getDonations, contract, address, connect } =
-    useStateContext();
+
+const getIndianDateTime = () =>
+  new Date().toLocaleString("en-IN", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  });
+
+const sum = (amounts) => amounts.reduce((total, amount) => total + Number(amount), 0);
+
+const Section = ({ title, children }) => (
+  <section>
+    <h2 className="text-lg font-medium">{title}</h2>
+    <div className="mt-3 text-base text-muted-foreground">{children}</div>
+  </section>
+);
+
+const Campaign = ({ campaign }) => {
+  const { donate, getDonations, contract, address, connect } = useStateContext();
+  const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [amount, setAmount] = useState("");
-  const [donators, setDonators] = useState([]);
-  const { toast } = useToast();
-  const [userDonation, setuserDonation] = useState();
-  const [Fetchdata, setFetchdata] = useState(false)
-  const getIndianDateTime = () => {
-    const now = new Date();
-    return now.toLocaleString("en-IN", {
-      weekday: "long", // "Friday"
-      month: "long", // "February"
-      day: "numeric", // "10"
-      year: "numeric", // "2023"
-      hour: "numeric", // "5"
-      minute: "2-digit", // "57"
-      hour12: true, // "PM"
-      timeZone: "Asia/Kolkata", // Sets the time zone to IST
-    });
-  };
+  // Start from the list data, then replace it with a fresh read of the contract.
+  const [pledges, setPledges] = useState(() =>
+    (campaign.donations ?? []).map((donation, i) => ({
+      donator: campaign.donators[i],
+      donation,
+    }))
+  );
+
   useEffect(() => {
     connect();
   }, []);
-  const remainingDays = daysLeft(state.deadline);
-
-  const fetchDonators = async () => {
-    setFetchdata(true)
-    try {
-      const data = await getDonations(state.pId);
-
-      const donatorMap = data.reduce((acc, item) => {
-        const donatorLowerCase = item.donator.toLowerCase(); // Convert to lowercase
-        if (!acc[donatorLowerCase]) {
-          acc[donatorLowerCase] = [];
-        }
-        acc[donatorLowerCase].push(item.donation);
-        return acc;
-      }, {});
-  
-      const groupedDonators = Object.keys(donatorMap).map((donator) => ({
-        donator,
-        donations: donatorMap[donator],
-      }));
-      setDonators(groupedDonators);
-  
-      const targetAddress = address.toLowerCase();
-  
-      // Find donations for the specific user
-      const userDono = groupedDonators.find(
-        (donator) => donator.donator === targetAddress
-      );
-      setuserDonation(userDono);
-      
-    } catch (error) {
-      console.log(error)
-    }finally{
-      setFetchdata(false)
-    }
-   
-  };
 
   useEffect(() => {
-    if (contract) fetchDonators();
-    setPercentage(
-      ((state.amountCollected / (state.target / 10e17)) * 100).toFixed(2)
-    );
-  }, [contract, address, isLoading,Fetchdata]);
+    if (!contract || isLoading) return;
+    getDonations(campaign.pId).then((data) => {
+      if (data.length > 0) setPledges(data);
+    });
+  }, [contract, address, isLoading]);
+
   const handleDonate = async () => {
-    setIsLoading(true);
-    if (amount <= 0) {
+    if (!(amount > 0)) {
       toast({
-        title: "Invalid Amount",
-        description: "Please enter a valid amount",
+        title: "Enter an amount above 0",
+        description: "Donations are made in ETH, for example 0.1",
       });
-      setIsLoading(false);
       return;
     }
+    setIsLoading(true);
     try {
-      const response = await donate(state.pId, amount);
+      const response = await donate(campaign.pId, amount);
       if (response?.status == 1) {
         toast({
-          title: "बधाई🎊🎊🎉 Payment Successfull",
+          title: "बधाई, your donation went through",
           description: getIndianDateTime(),
         });
-
-        setPercentage(
-          ((state.amountCollected / (state.target / 10e17)) * 100).toFixed(2)
-        );
       } else {
-        await toast({
+        toast({
           variant: "destructive",
-          title: "Payment Failed",
-          description: getIndianDateTime(),
+          title: "Donation not sent",
+          description: "Check your wallet balance and try again",
         });
       }
     } catch (error) {
-      console.log(error);
+      console.error(error);
     } finally {
       setIsLoading(false);
     }
   };
-  const [percentage, setPercentage] = useState();
-  const uniqueDonators = new Set(
-    donators.map((item) => item.donator.toLowerCase())
-  );
-  const totalBackers = uniqueDonators.size;
+
+  const target = targetInEth(campaign.target);
+  const raised = pledges.length
+    ? sum(pledges.map(({ donation }) => donation))
+    : Number(campaign.amountCollected);
+  const remaining = daysLeft(campaign.deadline);
+  const colors = donorColors(pledges.map(({ donator }) => donator));
+
+  const donors = [...colors.keys()]
+    .map((key) => {
+      const own = pledges.filter(({ donator }) => donator.toLowerCase() === key);
+      return {
+        key,
+        donator: own[0].donator,
+        donations: own.map(({ donation }) => donation),
+      };
+    })
+    .sort((a, b) => sum(b.donations) - sum(a.donations));
+  const ownDonations = donors.find(
+    ({ key }) => key === address?.toLowerCase()
+  )?.donations;
+
   return (
-    <div>
+    <div className="mx-auto max-w-6xl">
       {isLoading && <Loader />}
 
-      <div className="w-full flex md:flex-row flex-col mt-10 gap-[30px]">
-        <div className="flex-1 flex-col">
-          <img
-            src={state.image}
-            alt="campaign"
-            className="w-full h-[410px] object-cover rounded-xl"
+      <p className="text-sm text-muted-foreground">{campaign.category}</p>
+      <h1 className="mt-1 max-w-3xl text-3xl font-medium leading-tight">{campaign.title}</h1>
+
+      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
+        <div className="contents lg:block">
+          <CampaignImage
+            src={campaign.image}
+            className="aspect-[16/9] w-full rounded-2xl"
           />
-          <div className="relative w-full h-[5px] bg-[#3a3a43] mt-2">
-            <div
-              className="absolute h-full bg-[#4acd8d]"
-              style={{
-                width: `${percentage}%`,
-                maxWidth: "100%",
-              }}
-            ></div>
-          </div>
-        </div>
 
-        <div className="flex md:w-[150px] w-full flex-wrap justify-between gap-[30px]">
-          <CountBox title="Days Left" value={remainingDays} />
-          <CountBox title={`Target (ETH)`} value={state.target/10e17} />
-          <CountBox title="Total Backers" value={totalBackers} />
-          {/* <CountBox title="Funds Raised" value={100%} /> */}
-        </div>
-      </div>
+          <div className="order-last flex flex-col gap-10 lg:mt-10">
+            <Section title="Creator">
+              <p className="break-all tabular-nums">{campaign.owner}</p>
+            </Section>
 
-      <div className="mt-[60px] flex lg:flex-row flex-col gap-5">
-        <div className="flex-[2] flex flex-col gap-[40px]">
-          <div>
-            <h4 className="font-epilogue font-semibold text-[18px] text-white uppercase">
-              Creator
-            </h4>
-
-            <div className="mt-[20px] flex flex-row items-center flex-wrap gap-[14px]">
-              <div className="w-[52px] h-[52px] flex items-center justify-center rounded-full bg-[#2c2f32] cursor-pointer">
-                <img
-                  src={thirdweb}
-                  alt="user"
-                  className="w-[60%] h-[60%] object-contain"
-                />
-              </div>
-              <div>
-                <h4 className="font-epilogue font-semibold text-[14px] text-white break-all">
-                  {state.owner}
-                </h4>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <h4 className="font-epilogue font-semibold text-[18px] text-white uppercase">
-              Story
-            </h4>
-
-            <div className="mt-[20px]">
-              <p className="font-epilogue font-normal text-[16px] text-[#808191] leading-[26px] text-justify">
-                {state.description}
+            <Section title="Story">
+              <p className="max-w-prose whitespace-pre-line leading-7">
+                {campaign.description}
               </p>
-            </div>
-          </div>
-          <div>
-            <h4 className="font-epilogue font-semibold text-[18px] text-white uppercase">
-              Your Donations to This Campaign!
-            </h4>
+            </Section>
 
-            <div className="mt-[20px] flex flex-col gap-4">
-              {userDonation ? (
-                <div className="flex flex-col gap-2">
-                  {userDonation.donations.map((donation, idx) => (
-                    <p
-                      key={`user-dono-${idx}`}
-                      className="font-epilogue font-normal text-[16px] text-[#808191] leading-[26px] break-ll"
-                    >
-                      - {donation} ETH
-                    </p>
+            <Section title="Your donations to this campaign">
+              {ownDonations ? (
+                <ul className="flex flex-col gap-1 tabular-nums text-foreground">
+                  {ownDonations.map((donation, i) => (
+                    <li key={i}>{formatEth(donation)} ETH</li>
                   ))}
-                </div>
+                </ul>
               ) : (
-                <p className="font-epilogue font-normal text-[16px] text-[#808191] leading-[26px] text-justify">
-                  No donations from this user yet.
-                </p>
+                <p>You have not donated to this campaign yet</p>
               )}
-            </div>
-          </div>
-          <div>
-            <h4 className="font-epilogue font-semibold text-[18px] text-white uppercase">
-              Donators
-            </h4>
+            </Section>
 
-            <div className="mt-[20px] flex flex-col gap-4">
-              {donators.length > 0 ? (
-                donators.map((item, index) => (
-                  <div
-                    key={`${item.donator}-${index}`}
-                    className="flex flex-col gap-2"
-                  >
-                    <p className="font-epilogue font-normal text-[16px] text-[#b2b3bd] leading-[26px] break-all">
-                      {index + 1}. {item.donator}
-                    </p>
-                    {item.donations.map((donation, idx) => (
-                      <p
-                        key={`${item.donator}-${idx}`}
-                        className="font-epilogue font-normal text-[16px] text-[#808191] leading-[26px] break-ll"
-                      >
-                        - {donation} ETH
-                      </p>
-                    ))}
-                  </div>
-                ))
+            <Section title="Donors">
+              {donors.length > 0 ? (
+                <ul className="divide-y border-y">
+                  {donors.map(({ key, donator, donations }) => (
+                    <li
+                      key={key}
+                      className="flex min-h-11 items-center gap-2.5 py-2 text-sm tabular-nums"
+                    >
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: colors.get(key) }}
+                      />
+                      <span title={donator}>{shortAddress(donator)}</span>
+                      <span className="ml-auto text-right">
+                        <span className="text-foreground">
+                          {formatEth(sum(donations))} ETH
+                        </span>
+                        {donations.length > 1 && (
+                          <span className="block text-subtle">
+                            {donations.map(formatEth).join(" + ")}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               ) : (
-                <p className="font-epilogue font-normal text-[16px] text-[#808191] leading-[26px] text-justify">
-                  No donators yet. Be the first one!
-                </p>
+                <p>No donations yet</p>
               )}
-            </div>
+            </Section>
           </div>
         </div>
 
-        <div className="flex-1">
-          <h4 className="font-epilogue font-semibold text-[18px] text-white uppercase">
-            Fund
-          </h4>
+        <aside className="rounded-2xl border bg-card p-6 lg:sticky lg:top-24">
+          <p className="flex items-baseline gap-2 tabular-nums">
+            <span className="text-3xl font-medium leading-none">{formatEth(raised)}</span>
+            <span className="text-sm text-muted-foreground">
+              ETH raised, {formatPercent(raised, target)}
+            </span>
+          </p>
+          <PledgeBar
+            donators={pledges.map(({ donator }) => donator)}
+            donations={pledges.map(({ donation }) => donation)}
+            target={target}
+            className="mt-4 h-5"
+          />
 
-          <div className="mt-[20px] flex flex-col p-4 bg-[#1c1c24] rounded-[10px]">
-            <p className="font-epilogue fount-medium text-[20px] leading-[30px] text-center text-[#808191]">
-              Fund the campaign
-            </p>
-            <div className="mt-[30px]">
+          <dl className="mt-6 grid grid-cols-3 gap-4">
+            <CountBox title="ETH target" value={formatEth(target)} />
+            <CountBox title="Donors" value={donors.length} />
+            <CountBox title="Days left" value={Math.max(remaining, 0)} />
+          </dl>
+          <p className="mt-2 text-sm text-subtle">
+            {remaining > 0 ? "Ends" : "Ended"} {formatDate(campaign.deadline)}
+          </p>
+
+          <div className="mt-6 border-t pt-6">
+            <label className="flex flex-col gap-2">
+              <span className="text-sm font-medium">Amount in ETH</span>
               <input
                 type="number"
-                placeholder="ETH 0.1"
+                placeholder="0.1"
                 step="0.01"
-                className="w-full py-[10px] sm:px-[20px] px-[15px] outline-none border-[1px] border-[#3a3a43] bg-transparent font-epilogue text-white text-[18px] leading-[30px] placeholder:text-[#4b5264] rounded-[10px]"
+                min="0"
+                className="field h-11 tabular-nums"
                 value={amount}
-                onChange={(e) => {
-                setAmount(e.target.value)
-                }}
-                
+                onChange={(e) => setAmount(e.target.value)}
               />
-
-              <div className="my-[20px] p-4 bg-[#13131a] rounded-[10px]">
-                <h4 className="font-epilogue font-semibold text-[14px] leading-[22px] text-white">
-                  Back it because you believe in it.
-                </h4>
-                <p className="mt-[20px] font-epilogue font-normal leading-[22px] text-[#808191]">
-                  Support the project for no reward, just because it speaks to
-                  you.
-                </p>
-              </div>
-
-              <CustomButton
-                btnType="button"
-                title="Fund Campaign"
-                styles="w-full bg-[#8c6dfd]"
-                handleClick={handleDonate}
-              />
-              {/* <Button
-      variant="outline"
-      onClick={() => {
-        const ch = toast({
-          
-          title: "बधाई🎊🎊🎉",
-          description: getIndianDateTime(),
-        })
-        console.log(ch)
-      }}
-    >
-      Show Toast
-    </Button> */}
-            </div>
+            </label>
+            <CustomButton
+              btnType="button"
+              title="Fund campaign"
+              styles="mt-3 h-11 w-full text-base"
+              handleClick={handleDonate}
+            />
+            <p className="mt-3 text-sm text-muted-foreground">
+              This is a donation. You support the campaign because you believe in it, with
+              no reward in return.
+            </p>
           </div>
-        </div>
+        </aside>
       </div>
+    </div>
+  );
+};
+
+// The campaign arrives through router state, so a refreshed or shared link has none.
+const CampaignDetails = () => {
+  const { state } = useLocation();
+
+  if (state) return <Campaign campaign={state} />;
+
+  return (
+    <div className="max-w-md">
+      <h1 className="text-2xl font-medium">Campaign not loaded</h1>
+      <p className="mt-2 text-base text-muted-foreground">
+        Open it from the campaign list to see its details
+      </p>
+      <Button asChild className="mt-6">
+        <Link to="/home">All campaigns</Link>
+      </Button>
     </div>
   );
 };
